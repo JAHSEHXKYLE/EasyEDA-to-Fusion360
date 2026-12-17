@@ -1,0 +1,14 @@
+{
+	"autodeskProduct": "Fusion",
+	"type": "addin",
+	"id": "9f6b4b38-4c1e-4b3a-a8e5-72c9f10b6d41",
+	"author": "JahsehKyle",
+	"description": {
+		"": "JLCEDA Pro <-> Autodesk Fusion 360 local WebSocket MCAD bridge: chunked STEP import, parametric board placement, bidirectional component move/rotate, cross-probing, and deletion sync.",
+		"zh-CN": "嘉立创 EDA 专业版 ⇄ Autodesk Fusion 360 本地 WebSocket 机电协同插件：支持 STEP 分片导入、参数化装配定位、双向元件移动与旋转、交叉定位与删除同步。"
+	},
+	"version": "1.0.0",
+	"runOnStartup": true,
+	"supportedOS": "windows|mac",
+	"editEnabled": true
+}

@@ -1,0 +1,1469 @@
+<!doctype html>
+<html lang="zh-Hans">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Fusion 360 MCAD Sync</title>
+		<style>
+			:root {
+				--bg-base: #353535;
+				--bg-surface: #404040;
+				--bg-elevated: #4E4E4E;
+				--accent-primary: #1890FF;
+				--accent-steel: #6283A2;
+				--text-primary: #FFFFFF;
+				--radius: 8px;
+			}
+			* { box-sizing: border-box; }
+			html, body {
+				height: 100%;
+				margin: 0;
+				padding: 0;
+				overflow: hidden;
+				color: var(--text-primary);
+				background: var(--bg-base);
+				font: 12px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+				color-scheme: dark;
+			}
+			::-webkit-scrollbar { width: 7px; height: 7px; }
+			::-webkit-scrollbar-track { background: var(--bg-base); }
+			::-webkit-scrollbar-thumb { background: var(--bg-elevated); border-radius: 999px; }
+			::-webkit-scrollbar-thumb:hover { background: var(--accent-steel); }
+
+			.app-shell {
+				display: flex;
+				flex-direction: column;
+				height: 100vh;
+				background: var(--bg-base);
+			}
+			.header-zone {
+				flex: 0 0 auto;
+				padding: 10px 12px 0;
+				background: var(--bg-base);
+			}
+			.card {
+				background: var(--bg-surface);
+				border: 1px solid var(--bg-elevated);
+				border-radius: var(--radius);
+				padding: 10px 12px;
+				margin-bottom: 8px;
+			}
+			.status-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+				margin-bottom: 8px;
+			}
+			.title-wrap {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				flex-wrap: wrap;
+			}
+			.title {
+				font-size: 13px;
+				font-weight: 700;
+				color: var(--text-primary);
+				letter-spacing: 0.2px;
+			}
+			.ver-tag {
+				font-size: 10px;
+				font-weight: 700;
+				color: var(--text-primary);
+				background: var(--accent-steel);
+				border-radius: 4px;
+				padding: 1px 6px;
+			}
+			.ver-tag.sub {
+				background: var(--bg-elevated);
+				color: var(--text-primary);
+				border: 1px solid var(--accent-steel);
+			}
+			.badges {
+				display: flex;
+				gap: 6px;
+				flex-wrap: wrap;
+				align-items: center;
+			}
+			.badge {
+				display: inline-flex;
+				align-items: center;
+				gap: 5px;
+				padding: 2px 9px;
+				border-radius: 999px;
+				font-size: 11px;
+				font-weight: 600;
+				background: var(--bg-base);
+				border: 1px solid var(--accent-steel);
+				color: var(--accent-steel);
+			}
+			.badge.online {
+				background: var(--accent-primary);
+				border-color: var(--accent-primary);
+				color: var(--text-primary);
+			}
+			.badge.bidi {
+				background: var(--accent-steel);
+				border-color: var(--accent-primary);
+				color: var(--text-primary);
+			}
+			.dot {
+				width: 7px;
+				height: 7px;
+				border-radius: 50%;
+				background: currentColor;
+				flex-shrink: 0;
+			}
+			.meta-grid {
+				display: grid;
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+				gap: 3px 12px;
+				color: var(--accent-steel);
+				font-size: 11px;
+			}
+			.meta-grid > div {
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+			.meta-grid b { color: var(--text-primary); font-weight: 600; }
+			.meta-full { grid-column: 1 / -1; }
+
+			.progress-wrap { margin-top: 7px; display: none; }
+			.progress-wrap.visible { display: block; }
+			.progress-bar {
+				height: 5px;
+				border-radius: 999px;
+				background: var(--bg-base);
+				border: 1px solid var(--bg-elevated);
+				overflow: hidden;
+			}
+			.progress-fill {
+				height: 100%;
+				width: 0%;
+				background: var(--accent-primary);
+				transition: width 0.2s ease;
+			}
+			.progress-label { font-size: 11px; color: var(--accent-steel); margin-top: 3px; }
+
+			.toolbar {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 6px;
+				margin-top: 8px;
+			}
+			.constraint-strip {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+				margin-top: 8px;
+				padding-top: 8px;
+				border-top: 1px solid var(--bg-elevated);
+				flex-wrap: wrap;
+			}
+			.strip-label {
+				font-size: 11px;
+				font-weight: 600;
+				color: var(--accent-steel);
+				white-space: nowrap;
+			}
+			.seg-group {
+				display: inline-flex;
+				background: var(--bg-base);
+				border: 1px solid var(--bg-elevated);
+				border-radius: 6px;
+				padding: 2px;
+				gap: 3px;
+			}
+			.seg-btn {
+				border: 1px solid transparent;
+				background: transparent;
+				color: var(--accent-steel);
+				font-size: 11px;
+				font-weight: 600;
+				padding: 3px 9px;
+				border-radius: 5px;
+				cursor: pointer;
+				transition: all 0.14s ease;
+			}
+			.seg-btn:hover {
+				background: var(--bg-elevated);
+				color: var(--text-primary);
+			}
+			.seg-btn.active {
+				background: var(--accent-primary);
+				border-color: var(--accent-primary);
+				color: var(--text-primary);
+			}
+
+			.banner {
+				display: none;
+				margin-bottom: 8px;
+				padding: 7px 10px;
+				border-radius: 6px;
+				font-size: 11px;
+				line-height: 1.45;
+				background: var(--bg-surface);
+				border: 1px solid var(--accent-steel);
+				color: var(--text-primary);
+			}
+			.banner.warn {
+				display: block;
+				border-left: 3px solid var(--accent-primary);
+			}
+			.banner.info {
+				display: block;
+				border-left: 3px solid var(--accent-steel);
+			}
+
+			.tab-bar {
+				display: flex;
+				gap: 4px;
+				border-bottom: 1px solid var(--bg-elevated);
+				padding: 0 12px;
+				background: var(--bg-base);
+				flex: 0 0 auto;
+			}
+			.tab-btn {
+				position: relative;
+				border: 1px solid transparent;
+				border-bottom: none;
+				border-radius: 7px 7px 0 0;
+				background: transparent;
+				color: var(--accent-steel);
+				font-size: 12px;
+				font-weight: 600;
+				padding: 6px 13px;
+				cursor: pointer;
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+				margin-bottom: -1px;
+				transition: all 0.14s ease;
+			}
+			.tab-btn:hover {
+				color: var(--text-primary);
+				background: var(--bg-surface);
+			}
+			.tab-btn.active {
+				background: var(--bg-surface);
+				color: var(--text-primary);
+				border-color: var(--bg-elevated);
+				border-top: 2px solid var(--accent-primary);
+				border-bottom-color: var(--bg-surface);
+			}
+			.tab-pill {
+				font-size: 10px;
+				padding: 0 6px;
+				border-radius: 999px;
+				background: var(--bg-elevated);
+				color: var(--text-primary);
+				font-weight: 700;
+			}
+			.tab-pill.has-err {
+				background: var(--accent-primary);
+				color: var(--text-primary);
+			}
+
+			.tab-content-wrap {
+				flex: 1 1 auto;
+				overflow-y: auto;
+				padding: 10px 12px 12px;
+				background: var(--bg-surface);
+			}
+			.tab-pane { display: none; }
+			.tab-pane.active { display: block; }
+			.tab-pane.logs-pane.active {
+				display: flex;
+				flex-direction: column;
+				height: 100%;
+			}
+
+			button {
+				padding: 5px 10px;
+				border-radius: 5px;
+				border: 1px solid var(--bg-elevated);
+				background: var(--bg-base);
+				color: var(--text-primary);
+				font-size: 12px;
+				cursor: pointer;
+				transition: background 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+			}
+			button:hover {
+				background: var(--bg-elevated);
+				border-color: var(--accent-steel);
+			}
+			button:disabled { opacity: 0.45; cursor: not-allowed; }
+			button.primary {
+				background: var(--accent-primary);
+				border-color: var(--accent-primary);
+				color: var(--text-primary);
+				font-weight: 600;
+			}
+			button.primary:hover {
+				background: var(--accent-primary);
+				border-color: var(--text-primary);
+				opacity: 0.92;
+			}
+			button.steel {
+				background: var(--bg-elevated);
+				border-color: var(--accent-steel);
+				color: var(--text-primary);
+			}
+			button.steel:hover {
+				background: var(--accent-steel);
+				border-color: var(--accent-steel);
+			}
+			button.small { padding: 3px 8px; font-size: 11px; }
+
+			fieldset {
+				border: 1px solid var(--bg-elevated);
+				border-radius: var(--radius);
+				background: var(--bg-base);
+				margin: 0 0 9px;
+				padding: 8px 11px 9px;
+			}
+			fieldset:last-child { margin-bottom: 0; }
+			legend {
+				font-weight: 700;
+				padding: 0 6px;
+				color: var(--text-primary);
+				font-size: 12px;
+			}
+			label {
+				display: block;
+				margin: 4px 0;
+				cursor: pointer;
+				color: var(--text-primary);
+			}
+			input[type="checkbox"], input[type="radio"] {
+				accent-color: var(--accent-primary);
+				vertical-align: middle;
+				margin-right: 4px;
+			}
+			.hint {
+				color: var(--accent-steel);
+				font-size: 11px;
+				margin: 2px 0 5px 20px;
+				line-height: 1.4;
+			}
+			.inline-row {
+				display: flex;
+				align-items: center;
+				flex-wrap: wrap;
+				gap: 8px;
+				margin: 4px 0;
+			}
+			.check-grid {
+				display: grid;
+				grid-template-columns: repeat(2, minmax(0, 1fr));
+				gap: 2px 10px;
+				margin-bottom: 5px;
+			}
+			.check-grid label { margin: 2px 0; }
+
+			.board-list {
+				margin: 6px 0 5px 16px;
+				padding: 7px 9px;
+				background: var(--bg-surface);
+				border: 1px solid var(--bg-elevated);
+				border-radius: 6px;
+				max-height: 128px;
+				overflow-y: auto;
+			}
+			.board-item {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+				padding: 3px 0;
+				font-size: 11px;
+				border-bottom: 1px solid var(--bg-elevated);
+			}
+			.board-item:last-child { border-bottom: none; }
+			.board-item label {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				margin: 0;
+			}
+			.board-meta { color: var(--accent-steel); font-size: 11px; white-space: nowrap; }
+			.board-empty { color: var(--accent-steel); font-size: 11px; padding: 2px 0; }
+
+			input[type="text"], input[type="number"], select {
+				border: 1px solid var(--bg-elevated);
+				border-radius: 4px;
+				padding: 4px 7px;
+				font-size: 12px;
+				color: var(--text-primary);
+				background: var(--bg-surface);
+				outline: none;
+			}
+			input[type="text"]:focus, input[type="number"]:focus, select:focus {
+				border-color: var(--accent-primary);
+			}
+			input::placeholder { color: var(--accent-steel); }
+			#host { width: 132px; }
+			#port { width: 74px; }
+			#captureDelay { width: 52px; }
+
+			.transform-grid {
+				display: grid;
+				grid-template-columns: 88px repeat(3, 78px);
+				gap: 5px 8px;
+				align-items: center;
+				margin-top: 4px;
+				color: var(--accent-steel);
+			}
+			.transform-grid input { width: 74px; }
+
+			.log-toolbar {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 6px;
+				margin-bottom: 7px;
+				flex: 0 0 auto;
+			}
+			.log-filters {
+				display: flex;
+				align-items: center;
+				gap: 6px;
+				flex: 1 1 220px;
+			}
+			#logSearch {
+				flex: 1 1 120px;
+				min-width: 100px;
+				font-size: 11px;
+				padding: 4px 7px;
+			}
+			#logLevelFilter {
+				font-size: 11px;
+				padding: 4px 6px;
+			}
+			.log-actions {
+				display: flex;
+				align-items: center;
+				gap: 5px;
+				flex-wrap: wrap;
+			}
+			.log-meta-bar {
+				font-size: 11px;
+				color: var(--accent-steel);
+				margin-bottom: 5px;
+				display: flex;
+				justify-content: space-between;
+				gap: 8px;
+				flex: 0 0 auto;
+			}
+			.logs {
+				flex: 1 1 auto;
+				min-height: 200px;
+				overflow-y: auto;
+				font-family: Consolas, "Courier New", monospace;
+				font-size: 11px;
+				line-height: 1.48;
+				background: var(--bg-base);
+				color: var(--text-primary);
+				border: 1px solid var(--bg-elevated);
+				border-radius: 6px;
+				padding: 8px 10px;
+			}
+			.log-line { margin: 2px 0; white-space: pre-wrap; word-break: break-all; }
+			.log-detail {
+				margin: 2px 0 5px 12px;
+				padding: 4px 7px;
+				border-left: 2px solid var(--accent-steel);
+				background: var(--bg-surface);
+				color: var(--accent-steel);
+				font-size: 10px;
+				white-space: pre-wrap;
+				word-break: break-all;
+			}
+			.log-info { color: var(--text-primary); }
+			.log-success { color: var(--accent-primary); }
+			.log-warn { color: var(--accent-steel); font-weight: 600; }
+			.log-error { color: var(--text-primary); background: var(--bg-elevated); padding: 1px 4px; border-left: 2px solid var(--accent-primary); }
+			.log-empty { color: var(--accent-steel); font-style: italic; }
+
+			.footer {
+				flex: 0 0 auto;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+				padding: 8px 12px 19px;
+				background: var(--bg-base);
+				border-top: 1px solid var(--bg-elevated);
+			}
+			.footer-hint {
+				font-size: 11px;
+				color: var(--accent-steel);
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+			.footer-btns {
+				display: flex;
+				gap: 7px;
+				flex-shrink: 0;
+			}
+			#apiErr {
+				display: none;
+				color: var(--text-primary);
+				background: var(--bg-surface);
+				border: 1px solid var(--accent-primary);
+				border-radius: 6px;
+				padding: 6px 9px;
+				margin-bottom: 8px;
+			}
+			.creator-watermark {
+				position: fixed;
+				right: 12px;
+				bottom: 3px;
+				font-size: 10px;
+				font-weight: 600;
+				letter-spacing: 0.5px;
+				color: rgba(255, 255, 255, 0.34);
+				pointer-events: none;
+				user-select: none;
+				z-index: 9999;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="app-shell">
+			<div class="header-zone">
+				<div id="apiErr">Cannot reach the EasyEDA API from this panel.</div>
+
+				<div class="card" id="statusCard">
+					<div class="status-head">
+						<div class="title-wrap">
+							<svg width="22" height="22" viewBox="0 0 1024 1024" fill="none" aria-hidden="true" style="flex:0 0 auto;border-radius:5px;">
+								<rect x="24" y="24" width="976" height="976" rx="220" fill="#F8FAFD" stroke="#CBD5E1" stroke-width="24"/>
+								<path d="M590 198 A326 326 0 0 1 838 424" stroke="#FF6B00" stroke-width="44" stroke-linecap="round"/>
+								<polyline points="764,376 842,434 868,342" stroke="#FF6B00" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+								<path d="M434 826 A326 326 0 0 1 186 600" stroke="#3B6FF5" stroke-width="44" stroke-linecap="round"/>
+								<polyline points="260,648 182,590 156,682" stroke="#3B6FF5" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+								<g transform="translate(96,126) scale(1.02)">
+									<path d="M118 330 A104 104 0 0 1 114 146 A124 124 0 0 1 344 136 A96 96 0 0 1 384 322 L318 322" stroke="#3B6FF5" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+									<line x1="176" y1="316" x2="292" y2="248" stroke="#3B6FF5" stroke-width="52"/>
+									<circle cx="176" cy="316" r="76" fill="#3B6FF5"/>
+									<circle cx="176" cy="316" r="32" fill="#FFFFFF"/>
+								</g>
+								<g transform="translate(496,484)">
+									<rect x="0" y="0" width="396" height="396" rx="90" fill="#FF6B00"/>
+									<path d="M106 84 L188 84 L188 312 L106 312 Z" fill="#FFFFFF"/>
+									<path d="M106 84 L300 84 L278 156 L106 156 Z" fill="#FFFFFF"/>
+									<path d="M188 184 L274 184 L256 246 L188 246 Z" fill="#FFF2E6"/>
+								</g>
+							</svg>
+							<span class="title" data-i18n="panelHeading">Fusion 360 机电实时协同</span>
+							<span class="ver-tag" id="verTag">v1.0.0</span>
+							<span class="ver-tag sub" id="fusionVerTag" style="display:none;">Fusion -</span>
+						</div>
+						<div class="badges">
+							<span class="badge" id="wsBadge"><span class="dot"></span><span id="wsBadgeText">未连接</span></span>
+							<span class="badge" id="bidiBadge"><span class="dot"></span><span id="bidiBadgeText">双向待机</span></span>
+						</div>
+					</div>
+					<div class="meta-grid">
+						<div><span data-i18n="metaEndpoint">服务地址</span>：<b id="metaWsAddr">ws://127.0.0.1:8767</b></div>
+						<div><span data-i18n="metaMapped">位号映射</span>：<b id="metaMappedVal">0 / 0</b></div>
+						<div><span data-i18n="metaDoc">Fusion 文档</span>：<b id="metaDocVal">-</b></div>
+						<div><span data-i18n="metaMode">建模模式</span>：<b id="metaDesignTypeVal">-</b></div>
+						<div class="meta-full"><span data-i18n="metaConstraint">当前约束</span>：<b id="metaConstraintVal">-</b></div>
+					</div>
+					<div class="progress-wrap" id="progressWrap">
+						<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+						<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+							<div class="progress-label" id="progressLabel"></div>
+							<button class="small" id="btnCancelExport" style="display:none;padding:2px 8px;" data-i18n="btnCancelExport">取消/重置</button>
+						</div>
+					</div>
+					<div class="toolbar" id="quickActions">
+						<button class="primary" id="btnQuickExport" data-i18n="btnExport3d">导出 3D 到 Fusion</button>
+						<button class="steel" id="btnToggleBidi" data-i18n="btnEnableBidi">启用双向交互</button>
+						<button id="btnToggleConn" data-i18n="btnConnect">连接</button>
+						<button id="btnQuickExportLogs" data-i18n="btnExportLogsShort">导出日志</button>
+						<button id="btnTopDownloadScript" data-i18n="btnDownloadScriptShort">下载脚本</button>
+						<button id="btnTopAbout" data-i18n="btnAbout">关于</button>
+					</div>
+					<div class="constraint-strip" id="constraintStrip">
+						<span class="strip-label" data-i18n="lblQuickConstraint">协同操作模式（双端极速同步）：</span>
+						<div class="seg-group" role="group">
+							<button class="seg-btn" data-interaction="board_move" data-i18n="segBoardMove">PCB 整体移动</button>
+							<button class="seg-btn" data-interaction="component_move" data-i18n="segCompMove">器件位置编辑</button>
+						</div>
+					</div>
+				</div>
+
+				<div class="banner" id="conflictBanner"></div>
+			</div>
+
+			<div class="tab-bar" role="tablist">
+				<button class="tab-btn active" data-tab="export" role="tab">
+					<span data-i18n="tabExport">导出与板框</span>
+				</button>
+				<button class="tab-btn" data-tab="constraints" role="tab">
+					<span data-i18n="tabConstraints">约束与定位</span>
+				</button>
+				<button class="tab-btn" data-tab="logs" role="tab">
+					<span data-i18n="tabLogs">日志与诊断</span>
+					<span class="tab-pill" id="logCountPill">0</span>
+				</button>
+			</div>
+
+			<div class="tab-content-wrap">
+				<!-- Tab 1: Export & Board Outlines -->
+				<div class="tab-pane active" id="pane-export">
+					<fieldset>
+						<legend data-i18n="secExportElements">PCB 3D 导出内容（自由勾选）</legend>
+						<div class="inline-row" style="margin-bottom:6px;gap:6px;">
+							<span style="font-size:11px;color:var(--accent-steel);" data-i18n="lblPresets">快捷预设：</span>
+							<button class="small primary" id="btnPresetFast" type="button" data-i18n="presetFast">极速（仅板+元件）</button>
+							<button class="small steel" id="btnPresetStd" type="button" data-i18n="presetStd">标准（+过孔+丝印）</button>
+							<button class="small" id="btnPresetFull" type="button" data-i18n="presetFull">全量（+导线·极慢）</button>
+						</div>
+						<div class="check-grid">
+							<label><input type="checkbox" class="el-check" value="Component Model" /> <span data-i18n="elComp">元件 3D 模型（推荐）</span></label>
+							<label><input type="checkbox" class="el-check" value="Via" /> <span data-i18n="elVia">过孔 (Via)</span></label>
+							<label><input type="checkbox" class="el-check" value="Silkscreen" /> <span data-i18n="elSilk">丝印 (Silkscreen · 较慢)</span></label>
+							<label><input type="checkbox" class="el-check" value="Wire In Signal Layer" /> <span data-i18n="elWire">信号层导线 (Wire · 极慢慎选)</span></label>
+						</div>
+						<label><input type="checkbox" id="autoGenerateModels" /> <span data-i18n="optAutoGen">为缺省 3D 模型的元件按高度自动生成占位体</span></label>
+						<div class="inline-row">
+							<span style="font-weight:600;color:var(--accent-steel);" data-i18n="lblModelMode">模型结构：</span>
+							<label style="margin:0"><input type="radio" name="modelMode" value="Parts" /> <span data-i18n="optParts">零件 Parts（推荐：支持平面副与双向）</span></label>
+							<label style="margin:0"><input type="radio" name="modelMode" value="Outfit" /> <span data-i18n="optOutfit">整体 Outfit</span></label>
+						</div>
+					</fieldset>
+
+					<fieldset>
+						<legend data-i18n="secBoardOutline">PCB 板框识别与多板导出</legend>
+						<div class="inline-row" style="justify-content:space-between;">
+							<label style="margin:0"><input type="checkbox" id="exportByOutline" /> <span data-i18n="optByOutline">按识别到的板框选择导出（支持单 PCB 多板框）</span></label>
+							<button class="small steel" id="btnScanOutlines" data-i18n="btnScanOutlines">重新识别板框</button>
+						</div>
+						<div id="boardOutlinePanel" style="display:none;">
+							<div class="board-list" id="boardListBox">
+								<div class="board-empty" data-i18n="boardEmpty">尚未识别到板框，请点击「重新识别板框」。</div>
+							</div>
+							<div class="inline-row" style="margin-left:16px;justify-content:space-between;">
+								<label style="margin:0"><input type="checkbox" id="splitMultiBoards" /> <span data-i18n="optSplitBoards">多板框在 Fusion 中拆分为各自独立组件</span></label>
+								<div style="display:flex;gap:5px;">
+									<button class="small" id="btnSelectAllBoards" data-i18n="btnAll">全选</button>
+									<button class="small" id="btnInvertBoards" data-i18n="btnInvert">反选</button>
+								</div>
+							</div>
+						</div>
+					</fieldset>
+
+					<fieldset>
+						<legend data-i18n="secImportWorkflow">导入目标与自动化流程</legend>
+						<label><input type="radio" name="importMode" value="active" /> <span data-i18n="optActive">导入到当前 Fusion 设计（保留参数化时间线）</span></label>
+						<label><input type="radio" name="importMode" value="new" /> <span data-i18n="optNew">新建 Fusion 文档（开启约束时保持参数化模式）</span></label>
+						<label><input type="checkbox" id="replaceExisting" /> <span data-i18n="optReplace">重新导出时替换上次导入的 PCB（保留外壳手动位姿）</span></label>
+						<label><input type="checkbox" id="autoEnableBidiAfterExport" /> <span data-i18n="optAutoBidi">3D 导入完成后自动启用双向交互（推荐，免去手动二次点击）</span></label>
+						<label><input type="checkbox" id="askOnExport" /> <span data-i18n="optAskExport">导出前总是先展示此设置确认界面</span></label>
+					</fieldset>
+				</div>
+
+				<!-- Tab 2: Constraints, Placement & Connection -->
+				<div class="tab-pane" id="pane-constraints">
+					<fieldset>
+						<legend data-i18n="secConstraint">Fusion 360 PCB 协同操作模式（极速切换）</legend>
+						<label><input type="radio" name="constraintMode" value="rigid" /> <span data-i18n="optRigid">PCB 整体移动（推荐：Board 自由移动/加约束，其余零件全部固定在 Board 上）</span></label>
+						<div class="hint" data-i18n="hintRigid">使用单个刚性组将所有元器件、丝印与过孔锁定到 Board 之上，Board 可自由拖动并与外壳添加联接/对齐等几何约束，相对位置恒定不变。</div>
+						<label><input type="radio" name="constraintMode" value="planar" /> <span data-i18n="optPlanar">器件位置编辑（锁定 Board 基板，极速拖拽编辑元器件位置）</span></label>
+						<div class="hint" data-i18n="hintPlanar">锁定基板不动并释放元器件（零多余时间线联接，毫秒级切换），拖拽后自动贴合 PCB 板面并实时同步回嘉立创EDA。</div>
+						<input type="checkbox" id="groundBoard" style="display:none;" />
+					</fieldset>
+
+					<fieldset>
+						<legend data-i18n="secUpAxis">向上轴、板子偏移与位置捕获</legend>
+						<div class="inline-row">
+							<span style="font-weight:600;color:var(--accent-steel);" data-i18n="lblUpAxis">向上轴：</span>
+							<label style="margin:0"><input type="radio" name="upAxis" value="auto" /> <span data-i18n="optUpAuto">自动</span></label>
+							<label style="margin:0"><input type="radio" name="upAxis" value="y" /> <span data-i18n="optUpY">Y 轴向上</span></label>
+							<label style="margin:0"><input type="radio" name="upAxis" value="z" /> <span data-i18n="optUpZ">Z 轴向上</span></label>
+						</div>
+						<div class="transform-grid">
+							<span></span><span>X</span><span>Y</span><span>Z</span>
+							<span data-i18n="lblOffset">偏移 (mm)</span>
+							<input type="text" inputmode="decimal" id="offsetX" />
+							<input type="text" inputmode="decimal" id="offsetY" />
+							<input type="text" inputmode="decimal" id="offsetZ" />
+							<span data-i18n="lblRot">旋转 (°)</span>
+							<input type="text" inputmode="decimal" id="rotX" />
+							<input type="text" inputmode="decimal" id="rotY" />
+							<input type="text" inputmode="decimal" id="rotZ" />
+						</div>
+						<div class="inline-row" style="margin-top:6px">
+							<span style="font-weight:600;color:var(--accent-steel);" data-i18n="lblCapture">位置捕获：</span>
+							<label style="margin:0"><input type="radio" name="captureMode" value="end" /> <span data-i18n="optCapEnd">停止同步时</span></label>
+							<label style="margin:0"><input type="radio" name="captureMode" value="auto" /> <span data-i18n="optCapAuto">停顿后</span></label>
+							<input type="text" inputmode="decimal" id="captureDelay" /> <span data-i18n="unitSec">秒</span>
+							<label style="margin:0"><input type="radio" name="captureMode" value="off" /> <span data-i18n="optCapOff">从不</span></label>
+						</div>
+						<label><input type="checkbox" id="singleCapture" /> <span data-i18n="optSingleCap">仅保留一个捕获快照（替换旧快照）</span></label>
+					</fieldset>
+
+					<fieldset>
+						<legend data-i18n="secConn">本地 WebSocket 服务与 Fusion 插件脚本</legend>
+						<div class="inline-row" style="justify-content:space-between;">
+							<div class="inline-row" style="margin:0;">
+								<label style="margin:0"><span data-i18n="lblHost">主机</span> <input type="text" id="host" value="127.0.0.1" /></label>
+								<label style="margin:0"><span data-i18n="lblPort">端口</span> <input type="number" id="port" min="1024" max="65535" value="8767" /></label>
+							</div>
+							<button class="small steel" id="btnDownloadScript" data-i18n="btnDownloadScript">下载 Fusion 脚本</button>
+						</div>
+					</fieldset>
+				</div>
+
+				<!-- Tab 3: Logs & Diagnostics -->
+				<div class="tab-pane logs-pane" id="pane-logs">
+					<div class="log-toolbar">
+						<div class="log-filters">
+							<select id="logLevelFilter">
+								<option value="all" data-i18n="filterAll">全部级别</option>
+								<option value="warn_err" data-i18n="filterWarnErr">仅警告/错误</option>
+							</select>
+							<input type="text" id="logSearch" placeholder="过滤关键字..." />
+						</div>
+						<div class="log-actions">
+							<button class="primary small" id="btnExportLogs" data-i18n="btnExportLogsFull">导出双端日志 (.log)</button>
+							<button class="small" id="btnPingStatus" data-i18n="btnPing">刷新状态</button>
+							<button class="small" id="btnClearLogs" data-i18n="btnClearLogs">清空</button>
+						</div>
+					</div>
+					<div class="log-meta-bar">
+						<span id="logSummaryText">共 0 条记录（导出的 .log 含双端场景快照、WS 报文抓包与完整错误堆栈）</span>
+						<span id="logFusionPath">~/jlceda_fusion360_mcad.log</span>
+					</div>
+					<div class="logs" id="logBox"></div>
+				</div>
+			</div>
+
+			<div class="footer">
+				<span class="footer-hint" id="footerHint" data-i18n="footerTip">全部功能已集成至本面板 · 支持 Fusion 360 弹窗联动切换</span>
+				<div class="footer-btns">
+					<button id="btnCancel" data-i18n="btnClose">关闭</button>
+					<button id="btnSave" class="steel" data-i18n="btnSave">保存并应用</button>
+					<button id="btnExportNow" class="primary" data-i18n="btnSaveAndExport">保存并导出 3D</button>
+				</div>
+			</div>
+		</div>
+		<div class="creator-watermark" aria-hidden="true">Created by JAHSEHKYLE</div>
+
+		<script>
+			const STORAGE_KEY_OPTIONS = 'jlceda_fusion360_mcad_options_v1';
+			const STORAGE_KEY_PANEL_MODE = 'jlceda_fusion360_mcad_panel_mode_v1';
+			const STORAGE_KEY_PANEL_NONCE = 'jlceda_fusion360_mcad_panel_nonce_v1';
+			const PANEL_IFRAME_ID = 'jlceda-fusion360-mcad-panel';
+			const BUS_TOPIC_PANEL_ACTION = 'jlceda-fusion360-mcad:panel-action';
+			const BUS_TOPIC_STATE_PUSH = 'jlceda-fusion360-mcad:state-push';
+			const RPC_TOPIC_GET_STATE = 'jlceda-fusion360-mcad:get-state';
+
+			const DEFAULTS = {
+				host: '127.0.0.1',
+				port: 8767,
+				exportElements: ['Component Model'],
+				modelMode: 'Parts',
+				autoGenerateModels: true,
+				exportByOutline: false,
+				splitMultiBoards: false,
+				selectedBoardIds: [],
+				autoEnableBidiAfterExport: true,
+				importMode: 'active',
+				upAxis: 'auto',
+				constraintMode: 'rigid',
+				groundBoard: false,
+				captureMode: 'end',
+				captureDelay: 3,
+				singleCapture: true,
+				replaceExisting: false,
+				askOnExport: true,
+				offsetX: 0,
+				offsetY: 0,
+				offsetZ: 0,
+				rotX: 0,
+				rotY: 0,
+				rotZ: 0,
+			};
+
+			const EN_TEXT = {
+				panelHeading: 'Fusion 360 MCAD Sync',
+				metaEndpoint: 'Endpoint',
+				metaMapped: 'Mapped Parts',
+				metaDoc: 'Fusion Doc',
+				metaMode: 'Design Mode',
+				metaConstraint: 'Constraints',
+				btnExport3d: 'Export 3D',
+				btnEnableBidi: 'Enable Bidirectional',
+				btnDisableBidi: 'Stop Bidirectional',
+				btnConnect: 'Connect',
+				btnDisconnect: 'Disconnect',
+				btnExportLogsShort: 'Export Logs',
+				btnExportLogsFull: 'Export Combined Logs (.log)',
+				btnPing: 'Refresh (Ping)',
+				btnDownloadScript: 'Download Fusion Script',
+				btnDownloadScriptShort: 'Fusion Script',
+				btnAbout: 'About',
+				lblQuickConstraint: 'Fusion Mode (Instant Sync):',
+				segCompMove: 'Edit Part Positions',
+				segBoardMove: 'Move Whole PCB',
+				segNone: 'Free Move',
+				tabExport: 'Export & Boards',
+				tabConstraints: 'Constraints & Placement',
+				tabLogs: 'Logs & Diagnostics',
+				secExportElements: 'PCB 3D Export Content',
+				lblPresets: 'Presets:',
+				presetFast: 'Fast (Board + Parts)',
+				presetStd: 'Standard (+Via +Silk)',
+				presetFull: 'Full (+Traces · Slow)',
+				btnCancelExport: 'Cancel/Reset',
+				elComp: 'Component 3D Models (Fast)',
+				elVia: 'Vias',
+				elSilk: 'Silkscreen (Slower)',
+				elWire: 'Copper Traces (Very Slow)',
+				optAutoGen: 'Auto-generate block models by height when 3D model is missing',
+				lblModelMode: 'Structure:',
+				optParts: 'Parts (Recommended for Planar Joint & Bidirectional)',
+				optOutfit: 'Outfit (Single Assembly)',
+				secBoardOutline: 'PCB Board Outline Detection & Multi-Board Export',
+				optByOutline: 'Select / export by detected board outline(s)',
+				btnScanOutlines: 'Scan Outlines',
+				boardEmpty: 'No board outline detected yet. Click "Scan Outlines".',
+				optSplitBoards: 'Split multiple selected outlines into independent Fusion assemblies',
+				btnAll: 'All',
+				btnInvert: 'Invert',
+				secImportWorkflow: 'Import Target & Workflow',
+				optActive: 'Into active Fusion design (keeps parametric timeline)',
+				optNew: 'New Fusion document (keeps Parametric mode with constraints)',
+				optReplace: 'Replace previously imported PCB on re-export (keeps manual move)',
+				optAutoBidi: 'Auto-enable bidirectional sync after 3D import completes (recommended)',
+				optAskExport: 'Always show this dialog before exporting',
+				secConstraint: 'Fusion 360 PCB Interaction Mode (Instant Switch)',
+				optPlanar: 'Edit Part Positions (Locks Board, drag parts freely with auto plane-snap)',
+				hintPlanar: 'Locks the PCB substrate and releases components instantly with zero per-part joint overhead; dragged parts auto-snap onto the PCB plane and sync back to EasyEDA.',
+				optRigid: 'Move Whole PCB (Recommended: Board moves freely, all other parts fixed on Board)',
+				hintRigid: 'Uses a single RigidGroup to fix all components, silkscreen and vias onto the Board while letting you freely drag or constrain the Board to enclosures.',
+				optNone: 'No component constraints (Free move)',
+				optGroundBoard: 'Ground top PCB board (uncheck or click "Move Whole PCB" to drag/constrain the whole board)',
+				secUpAxis: 'Up Axis, Placement & Capture Position',
+				lblUpAxis: 'Up axis:',
+				optUpAuto: 'Auto',
+				optUpY: 'Y up',
+				optUpZ: 'Z up',
+				lblOffset: 'Offset (mm)',
+				lblRot: 'Rotation (°)',
+				lblCapture: 'Capture:',
+				optCapEnd: 'On stop',
+				optCapAuto: 'After pause',
+				unitSec: 's',
+				optCapOff: 'Never',
+				optSingleCap: 'Keep single timeline capture snapshot',
+				secConn: 'Local WebSocket Server & Fusion Add-In Script',
+				lblHost: 'Host',
+				lblPort: 'Port',
+				filterAll: 'All Levels',
+				filterWarnErr: 'Warn / Error Only',
+				btnClearLogs: 'Clear',
+				footerTip: 'All features integrated · Syncs live with Fusion 360 palette',
+				btnClose: 'Close',
+				btnSave: 'Save & Apply',
+				btnSaveAndExport: 'Save & Export 3D',
+				statusOnline: 'Connected',
+				statusOffline: 'Disconnected',
+				bidiOn: 'Bidirectional ON',
+				bidiOff: 'Bidirectional OFF',
+			};
+
+			const ZH_TEXT = {
+				btnEnableBidi: '启用双向交互',
+				btnDisableBidi: '停止双向交互',
+				btnConnect: '连接',
+				btnDisconnect: '断开连接',
+				statusOnline: '已连接',
+				statusOffline: '未连接',
+				bidiOn: '双向同步中',
+				bidiOff: '双向待机',
+			};
+
+			let isEnglish = false;
+			let currentState = null;
+			let detectedBoards = [];
+			let selectedBoardIdSet = new Set();
+			let panelMode = 'panel';
+			let nonce = '';
+			const api = typeof eda !== 'undefined' ? eda : (window.parent && window.parent.eda);
+
+			function t(key, zhFallback) {
+				if (isEnglish && EN_TEXT[key]) {
+					return EN_TEXT[key];
+				}
+				return ZH_TEXT[key] || zhFallback || EN_TEXT[key] || key;
+			}
+
+			function applyLocale() {
+				if (!isEnglish) {
+					return;
+				}
+				document.querySelectorAll('[data-i18n]').forEach((el) => {
+					const k = el.getAttribute('data-i18n');
+					if (k && EN_TEXT[k]) {
+						el.textContent = EN_TEXT[k];
+					}
+				});
+				document.getElementById('logSearch').placeholder = 'Filter keyword...';
+			}
+
+			function switchTab(tabName) {
+				document.querySelectorAll('.tab-btn').forEach((btn) => {
+					btn.classList.toggle('active', btn.dataset.tab === tabName);
+				});
+				document.querySelectorAll('.tab-pane').forEach((pane) => {
+					pane.classList.toggle('active', pane.id === `pane-${tabName}`);
+				});
+			}
+
+			function setRadio(name, val) {
+				const el = document.querySelector(`input[name="${name}"][value="${val}"]`);
+				if (el) {
+					el.checked = true;
+				}
+			}
+
+			function getRadio(name, fallback) {
+				const el = document.querySelector(`input[name="${name}"]:checked`);
+				return el ? el.value : fallback;
+			}
+
+			function numVal(id, fallback) {
+				const raw = String(document.getElementById(id).value || '').trim();
+				if (!raw) {
+					return fallback;
+				}
+				const n = Number(raw);
+				return Number.isFinite(n) ? n : fallback;
+			}
+
+			function resolveInteractionMode(cMode) {
+				if (cMode === 'planar') {
+					return 'component_move';
+				}
+				return 'board_move';
+			}
+
+			function syncInteractionSegment(cMode) {
+				const mode = resolveInteractionMode(cMode);
+				document.querySelectorAll('.seg-btn').forEach((btn) => {
+					btn.classList.toggle('active', btn.dataset.interaction === mode);
+				});
+			}
+
+			function syncOutlinePanelVisibility() {
+				const checked = document.getElementById('exportByOutline').checked;
+				document.getElementById('boardOutlinePanel').style.display = checked ? 'block' : 'none';
+			}
+
+			function updateConflictBanner() {
+				const banner = document.getElementById('conflictBanner');
+				const modelMode = getRadio('modelMode', 'Parts');
+				const cMode = getRadio('constraintMode', 'rigid');
+				const autoBidi = document.getElementById('autoEnableBidiAfterExport').checked;
+				const checkedEls = [];
+				document.querySelectorAll('.el-check').forEach((cb) => {
+					if (cb.checked) checkedEls.push(cb.value);
+				});
+				const hasWire = checkedEls.includes('Wire In Signal Layer');
+				const hasSilk = checkedEls.includes('Silkscreen');
+				const splitOn = document.getElementById('exportByOutline').checked && document.getElementById('splitMultiBoards').checked;
+
+				if (modelMode === 'Outfit' && (cMode === 'planar' || autoBidi)) {
+					banner.className = 'banner warn';
+					banner.textContent = isEnglish
+						? 'Tip: "Outfit" merges all components into one body, so per-part position editing & bidirectional sync will not apply. Switch Structure to "Parts" for component-level sync.'
+						: '提示：当前选择了「整体 Outfit」结构，无法单独编辑或同步各个元器件位置。建议将模型结构切回「零件 Parts」。';
+					return;
+				}
+				if (hasWire) {
+					banner.className = 'banner warn';
+					banner.textContent = isEnglish
+						? 'Performance Warning: "Copper Traces (Wire)" generates thousands of 3D solids and can make STEP export + Fusion import take 10–20+ min. Click "Fast (Board + Parts)" for ~10s sync.'
+						: '速度预警：已勾选「信号层导线 (Wire)」会在 STEP 中生成数千个铜皮实体，导致导出与 Fusion 导入耗时 10~20+ 分钟！建议点击上方「极速（仅板+元件）」按钮将导出提速至数秒。';
+					return;
+				}
+				if (hasSilk && splitOn) {
+					banner.className = 'banner info';
+					banner.textContent = isEnglish
+						? 'Tip: Splitting multiple boards imports the STEP once per board. Uncheck "Split multiple selected outlines" if you want faster single-pass import.'
+						: '提示：勾选「丝印 + 多板拆分」会对每块板单独导入并裁剪实体，耗时较长；若追求极速，可取消「多板框拆分为各自独立组件」。';
+					return;
+				}
+				banner.className = 'banner';
+				banner.textContent = '';
+			}
+
+			function renderBoardList(boards) {
+				detectedBoards = Array.isArray(boards) ? boards : [];
+				const box = document.getElementById('boardListBox');
+				box.innerHTML = '';
+
+				if (detectedBoards.length === 0) {
+					const empty = document.createElement('div');
+					empty.className = 'board-empty';
+					empty.textContent = isEnglish
+						? 'No closed board outline detected. Click "Scan Outlines" on an active PCB.'
+						: '尚未识别到闭合板框，请在打开 PCB 文档后点击「重新识别板框」。';
+					box.appendChild(empty);
+					return;
+				}
+
+				const validIds = new Set(detectedBoards.map(b => b.id));
+				const filtered = new Set([...selectedBoardIdSet].filter(id => validIds.has(id)));
+				if (filtered.size === 0) {
+					detectedBoards.forEach(b => filtered.add(b.id));
+				}
+				selectedBoardIdSet = filtered;
+
+				for (const b of detectedBoards) {
+					const row = document.createElement('div');
+					row.className = 'board-item';
+
+					const lbl = document.createElement('label');
+					const cb = document.createElement('input');
+					cb.type = 'checkbox';
+					cb.className = 'board-check';
+					cb.value = b.id;
+					cb.checked = selectedBoardIdSet.has(b.id);
+					cb.addEventListener('change', () => {
+						if (cb.checked) {
+							selectedBoardIdSet.add(b.id);
+						}
+						else {
+							selectedBoardIdSet.delete(b.id);
+						}
+					});
+
+					const nameSpan = document.createElement('span');
+					nameSpan.style.fontWeight = '600';
+					nameSpan.textContent = isEnglish ? `Board #${b.id.replace('board-', '')}` : b.label;
+
+					lbl.appendChild(cb);
+					lbl.appendChild(nameSpan);
+
+					const meta = document.createElement('span');
+					meta.className = 'board-meta';
+					meta.textContent = isEnglish
+						? `${b.widthMm}×${b.heightMm} mm · ${b.componentCount} parts · (${b.centerX}, ${b.centerY})`
+						: `${b.widthMm}×${b.heightMm} mm · ${b.componentCount} 元件 · 中心 (${b.centerX}, ${b.centerY})`;
+
+					row.appendChild(lbl);
+					row.appendChild(meta);
+					box.appendChild(row);
+				}
+			}
+
+			function fillForm(opts) {
+				const cfg = { ...DEFAULTS, ...(opts || {}) };
+				const elSet = new Set(Array.isArray(cfg.exportElements) ? cfg.exportElements : DEFAULTS.exportElements);
+				document.querySelectorAll('.el-check').forEach((cb) => {
+					cb.checked = elSet.has(cb.value);
+				});
+				document.getElementById('autoGenerateModels').checked = Boolean(cfg.autoGenerateModels);
+				setRadio('modelMode', cfg.modelMode || 'Parts');
+
+				document.getElementById('exportByOutline').checked = Boolean(cfg.exportByOutline);
+				document.getElementById('splitMultiBoards').checked = cfg.splitMultiBoards !== false;
+				if (Array.isArray(cfg.selectedBoardIds) && cfg.selectedBoardIds.length > 0) {
+					selectedBoardIdSet = new Set(cfg.selectedBoardIds);
+				}
+				syncOutlinePanelVisibility();
+
+				document.getElementById('autoEnableBidiAfterExport').checked = cfg.autoEnableBidiAfterExport !== false;
+
+				const cMode = cfg.constraintMode === 'planar' ? 'planar' : 'rigid';
+				const groundBoard = cMode === 'planar';
+				setRadio('constraintMode', cMode);
+				document.getElementById('groundBoard').checked = groundBoard;
+				syncInteractionSegment(cMode);
+
+				document.getElementById('host').value = cfg.host;
+				document.getElementById('port').value = cfg.port;
+				setRadio('importMode', cfg.importMode);
+				setRadio('upAxis', cfg.upAxis);
+				setRadio('captureMode', cfg.captureMode);
+				document.getElementById('captureDelay').value = cfg.captureDelay;
+				document.getElementById('singleCapture').checked = Boolean(cfg.singleCapture);
+				document.getElementById('replaceExisting').checked = Boolean(cfg.replaceExisting);
+				document.getElementById('askOnExport').checked = Boolean(cfg.askOnExport);
+				['offsetX', 'offsetY', 'offsetZ', 'rotX', 'rotY', 'rotZ'].forEach((k) => {
+					document.getElementById(k).value = cfg[k] ?? 0;
+				});
+				syncCaptureInput();
+				updateConflictBanner();
+			}
+
+			function collectForm() {
+				const exportElements = [];
+				document.querySelectorAll('.el-check').forEach((cb) => {
+					if (cb.checked) {
+						exportElements.push(cb.value);
+					}
+				});
+				const selectedBoardIds = [];
+				document.querySelectorAll('.board-check').forEach((cb) => {
+					if (cb.checked) {
+						selectedBoardIds.push(cb.value);
+					}
+				});
+				return {
+					host: String(document.getElementById('host').value || '127.0.0.1').trim() || '127.0.0.1',
+					port: Math.round(numVal('port', 8767)),
+					exportElements,
+					modelMode: getRadio('modelMode', 'Parts'),
+					autoGenerateModels: document.getElementById('autoGenerateModels').checked,
+					exportByOutline: document.getElementById('exportByOutline').checked,
+					splitMultiBoards: document.getElementById('splitMultiBoards').checked,
+					selectedBoardIds: selectedBoardIds.length > 0 || detectedBoards.length > 0
+						? selectedBoardIds
+						: [...selectedBoardIdSet],
+					autoEnableBidiAfterExport: document.getElementById('autoEnableBidiAfterExport').checked,
+					constraintMode: getRadio('constraintMode', 'rigid'),
+					groundBoard: getRadio('constraintMode', 'rigid') === 'planar',
+					importMode: getRadio('importMode', 'active'),
+					upAxis: getRadio('upAxis', 'auto'),
+					captureMode: getRadio('captureMode', 'end'),
+					captureDelay: Math.max(0.5, numVal('captureDelay', 3)),
+					singleCapture: document.getElementById('singleCapture').checked,
+					replaceExisting: document.getElementById('replaceExisting').checked,
+					askOnExport: document.getElementById('askOnExport').checked,
+					offsetX: numVal('offsetX', 0),
+					offsetY: numVal('offsetY', 0),
+					offsetZ: numVal('offsetZ', 0),
+					rotX: numVal('rotX', 0),
+					rotY: numVal('rotY', 0),
+					rotZ: numVal('rotZ', 0),
+				};
+			}
+
+			function syncCaptureInput() {
+				document.getElementById('captureDelay').disabled = getRadio('captureMode', 'end') !== 'auto';
+			}
+
+			function renderLogs() {
+				const logBox = document.getElementById('logBox');
+				const allLogs = Array.isArray(currentState && currentState.logs) ? currentState.logs : [];
+				const totalCount = Number((currentState && currentState.totalLogCount) ?? allLogs.length);
+				const levelMode = document.getElementById('logLevelFilter').value;
+				const keyword = String(document.getElementById('logSearch').value || '').trim().toLowerCase();
+
+				const filtered = allLogs.filter((item) => {
+					if (levelMode === 'warn_err' && item.level !== 'warn' && item.level !== 'error') {
+						return false;
+					}
+					if (keyword) {
+						const hay = `${item.time || ''} ${item.level || ''} ${item.message || ''}`.toLowerCase();
+						if (!hay.includes(keyword)) {
+							return false;
+						}
+					}
+					return true;
+				});
+
+				const errCount = allLogs.filter(i => i.level === 'error').length;
+				const pill = document.getElementById('logCountPill');
+				pill.textContent = String(totalCount);
+				pill.className = `tab-pill ${errCount > 0 ? 'has-err' : ''}`;
+
+				const summaryEl = document.getElementById('logSummaryText');
+				summaryEl.textContent = isEnglish
+					? `Showing ${filtered.length} / ${totalCount} EDA logs (Export includes WS wire trace, Fusion scene tree & full stack traces)`
+					: `显示 ${filtered.length} / 共 ${totalCount} 条日志（导出 .log 含双端快照、WS 报文抓包与完整堆栈）`;
+
+				logBox.innerHTML = '';
+				if (filtered.length === 0) {
+					const empty = document.createElement('div');
+					empty.className = 'log-empty';
+					empty.textContent = isEnglish ? '(No matching logs)' : '(暂无匹配日志)';
+					logBox.appendChild(empty);
+					return;
+				}
+				for (const item of filtered) {
+					const div = document.createElement('div');
+					div.className = `log-line log-${item.level || 'info'}`;
+					if (item.timestampIso) {
+						div.title = item.timestampIso;
+					}
+					div.textContent = `[${item.time || ''}] ${item.message || ''}`;
+					logBox.appendChild(div);
+					if (item.detail) {
+						const det = document.createElement('div');
+						det.className = 'log-detail';
+						det.textContent = String(item.detail);
+						logBox.appendChild(det);
+					}
+				}
+			}
+
+			function renderState(state) {
+				if (!state) {
+					return;
+				}
+				currentState = state;
+
+				if (state.version) {
+					document.getElementById('verTag').textContent = `v${state.version}`;
+				}
+				const fVerEl = document.getElementById('fusionVerTag');
+				if (state.wsConnected && state.fusionAddinVersion) {
+					fVerEl.style.display = 'inline-block';
+					fVerEl.textContent = `Fusion v${state.fusionAddinVersion}`;
+				}
+				else {
+					fVerEl.style.display = 'none';
+				}
+
+				if (Array.isArray(state.detectedBoards)) {
+					renderBoardList(state.detectedBoards);
+				}
+
+				if (state.options) {
+					const syncedMode = state.options.constraintMode === 'planar' ? 'planar' : 'rigid';
+					setRadio('constraintMode', syncedMode);
+					document.getElementById('groundBoard').checked = syncedMode === 'planar';
+					syncInteractionSegment(syncedMode);
+				}
+
+				const wsBadge = document.getElementById('wsBadge');
+				wsBadge.className = `badge ${state.wsConnected ? 'online' : ''}`;
+				document.getElementById('wsBadgeText').textContent = state.wsConnected
+					? t('statusOnline', '已连接')
+					: t('statusOffline', '未连接');
+
+				const bidiBadge = document.getElementById('bidiBadge');
+				bidiBadge.className = `badge ${state.bidirectional ? 'bidi' : ''}`;
+				document.getElementById('bidiBadgeText').textContent = state.bidirectional
+					? t('bidiOn', '双向同步中')
+					: t('bidiOff', '双向待机');
+
+				document.getElementById('metaWsAddr').textContent = state.wsAddress || 'ws://127.0.0.1:8767';
+				document.getElementById('metaMappedVal').textContent = `${state.mappedCount || 0} / ${state.totalComponentCount || 0}`;
+				document.getElementById('metaDocVal').textContent = state.fusionActiveDocument || '-';
+				document.getElementById('metaDesignTypeVal').textContent = state.fusionDesignType || '-';
+				document.getElementById('metaConstraintVal').textContent = state.constraintSummary || (state.options && state.options.constraintMode) || '-';
+
+				document.getElementById('btnToggleConn').textContent = state.wsConnected
+					? t('btnDisconnect', '断开连接')
+					: t('btnConnect', '连接');
+				document.getElementById('btnToggleBidi').textContent = state.bidirectional
+					? t('btnDisableBidi', '停止双向交互')
+					: t('btnEnableBidi', '启用双向交互');
+
+				document.getElementById('btnQuickExport').disabled = Boolean(state.isExporting);
+				document.getElementById('btnExportNow').disabled = Boolean(state.isExporting);
+
+				const pWrap = document.getElementById('progressWrap');
+				const cancelBtn = document.getElementById('btnCancelExport');
+				if (state.isExporting || state.uploadStage) {
+					pWrap.classList.add('visible');
+					document.getElementById('progressFill').style.width = `${Math.max(0, Math.min(100, state.uploadProgressPct || 0))}%`;
+					document.getElementById('progressLabel').textContent = state.uploadStage || '';
+					cancelBtn.style.display = state.isExporting ? 'inline-block' : 'none';
+				}
+				else {
+					pWrap.classList.remove('visible');
+					cancelBtn.style.display = 'none';
+				}
+
+				renderLogs();
+				updateConflictBanner();
+			}
+
+			function publishAction(action, includeOptions, closeAfter) {
+				if (!api) {
+					document.getElementById('apiErr').style.display = 'block';
+					return;
+				}
+				const actionId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+				api.sys_MessageBus.publish(BUS_TOPIC_PANEL_ACTION, {
+					action,
+					actionId,
+					nonce,
+					options: includeOptions ? collectForm() : undefined,
+					closeAfter: Boolean(closeAfter),
+				});
+				if (closeAfter) {
+					try {
+						api.sys_IFrame.closeIFrame(PANEL_IFRAME_ID);
+					}
+					catch {}
+				}
+			}
+
+			async function bootstrap() {
+				if (!api) {
+					document.getElementById('apiErr').style.display = 'block';
+					return;
+				}
+				try {
+					const lang = await Promise.resolve(api.sys_I18n.getCurrentLanguage());
+					isEnglish = !String(lang || '').toLowerCase().startsWith('zh');
+					applyLocale();
+				}
+				catch {}
+
+				try {
+					panelMode = api.sys_Storage.getExtensionUserConfig(STORAGE_KEY_PANEL_MODE) || 'panel';
+					nonce = api.sys_Storage.getExtensionUserConfig(STORAGE_KEY_PANEL_NONCE) || '';
+					const storedOpts = api.sys_Storage.getExtensionUserConfig(STORAGE_KEY_OPTIONS);
+					fillForm(storedOpts);
+				}
+				catch {
+					fillForm(DEFAULTS);
+				}
+
+				if (panelMode === 'export') {
+					document.getElementById('quickActions').style.display = 'none';
+					switchTab('export');
+				}
+				else if (panelMode === 'settings') {
+					document.getElementById('btnExportNow').style.display = 'none';
+					document.getElementById('quickActions').style.display = 'none';
+					switchTab('constraints');
+				}
+				else {
+					switchTab('export');
+				}
+
+				try {
+					api.sys_MessageBus.subscribe(BUS_TOPIC_STATE_PUSH, (state) => {
+						renderState(state);
+					});
+					const initial = await api.sys_MessageBus.rpcCall(RPC_TOPIC_GET_STATE, {}, 3000);
+					if (initial) {
+						if (initial.options) {
+							fillForm(initial.options);
+						}
+						renderState(initial);
+					}
+				}
+				catch {}
+			}
+
+			// Tab switching
+			document.querySelectorAll('.tab-btn').forEach((btn) => {
+				btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+			});
+
+			// Quick interaction mode segmented control (instant O(1) switch, synced with Fusion 360 popup)
+			document.querySelectorAll('.seg-btn').forEach((btn) => {
+				btn.addEventListener('click', () => {
+					const mode = btn.dataset.interaction;
+					if (mode === 'component_move') {
+						setRadio('constraintMode', 'planar');
+						document.getElementById('groundBoard').checked = true;
+					}
+					else {
+						setRadio('constraintMode', 'rigid');
+						document.getElementById('groundBoard').checked = false;
+					}
+					syncInteractionSegment(getRadio('constraintMode', 'rigid'));
+					updateConflictBanner();
+					publishAction('apply_constraints', true, false);
+				});
+			});
+
+			// Keep constraint radio, groundBoard & top segment in sync
+			document.querySelectorAll('input[name="constraintMode"]').forEach((el) => {
+				el.addEventListener('change', () => {
+					document.getElementById('groundBoard').checked = el.value === 'planar';
+					syncInteractionSegment(el.value);
+					updateConflictBanner();
+				});
+			});
+			document.querySelectorAll('input[name="modelMode"]').forEach((el) => {
+				el.addEventListener('change', updateConflictBanner);
+			});
+			document.querySelectorAll('.el-check').forEach((el) => {
+				el.addEventListener('change', updateConflictBanner);
+			});
+			document.getElementById('splitMultiBoards').addEventListener('change', updateConflictBanner);
+			document.getElementById('autoEnableBidiAfterExport').addEventListener('change', () => {
+				updateConflictBanner();
+				publishAction('save_silent', true, false);
+			});
+
+			function applyElementPreset(list) {
+				const set = new Set(list);
+				document.querySelectorAll('.el-check').forEach((cb) => {
+					cb.checked = set.has(cb.value);
+				});
+				updateConflictBanner();
+			}
+			document.getElementById('btnPresetFast').onclick = () => applyElementPreset(['Component Model']);
+			document.getElementById('btnPresetStd').onclick = () => applyElementPreset(['Component Model', 'Via', 'Silkscreen']);
+			document.getElementById('btnPresetFull').onclick = () => applyElementPreset(['Component Model', 'Via', 'Silkscreen', 'Wire In Signal Layer']);
+			document.getElementById('btnCancelExport').onclick = () => publishAction('cancel_export', false, false);
+
+			// Board outline controls
+			document.getElementById('exportByOutline').addEventListener('change', () => {
+				syncOutlinePanelVisibility();
+				if (document.getElementById('exportByOutline').checked && detectedBoards.length === 0) {
+					publishAction('scan_outlines', false, false);
+				}
+			});
+			document.getElementById('btnScanOutlines').onclick = () => publishAction('scan_outlines', false, false);
+			document.getElementById('btnSelectAllBoards').onclick = () => {
+				selectedBoardIdSet = new Set(detectedBoards.map(b => b.id));
+				renderBoardList(detectedBoards);
+			};
+			document.getElementById('btnInvertBoards').onclick = () => {
+				const next = new Set();
+				for (const b of detectedBoards) {
+					if (!selectedBoardIdSet.has(b.id)) {
+						next.add(b.id);
+					}
+				}
+				selectedBoardIdSet = next;
+				renderBoardList(detectedBoards);
+			};
+
+			document.querySelectorAll('input[name="captureMode"]').forEach((el) => {
+				el.addEventListener('change', syncCaptureInput);
+			});
+
+			// Header & tab actions (all former dropdown items integrated here)
+			document.getElementById('btnQuickExport').onclick = () => publishAction('export', true, false);
+			document.getElementById('btnToggleConn').onclick = () => {
+				const connected = Boolean(currentState && currentState.wsConnected);
+				publishAction(connected ? 'disconnect' : 'connect', true, false);
+			};
+			document.getElementById('btnToggleBidi').onclick = () => {
+				const enabled = Boolean(currentState && currentState.bidirectional);
+				publishAction(enabled ? 'disable_bidi' : 'enable_bidi', true, false);
+			};
+			document.getElementById('btnQuickExportLogs').onclick = () => publishAction('export_logs', false, false);
+			document.getElementById('btnTopDownloadScript').onclick = () => publishAction('download_script', false, false);
+			document.getElementById('btnTopAbout').onclick = () => publishAction('about', false, false);
+			document.getElementById('btnExportLogs').onclick = () => publishAction('export_logs', false, false);
+			document.getElementById('btnPingStatus').onclick = () => publishAction('ping', false, false);
+			document.getElementById('btnDownloadScript').onclick = () => publishAction('download_script', false, false);
+			document.getElementById('btnClearLogs').onclick = () => publishAction('clear_logs', false, false);
+			document.getElementById('logLevelFilter').addEventListener('change', renderLogs);
+			document.getElementById('logSearch').addEventListener('input', renderLogs);
+
+			// Footer actions
+			document.getElementById('btnCancel').onclick = () => publishAction('cancel', false, true);
+			document.getElementById('btnSave').onclick = () => publishAction('save', true, panelMode === 'settings');
+			document.getElementById('btnExportNow').onclick = () => publishAction('export', true, panelMode === 'export');
+
+			void bootstrap();
+		</script>
+	</body>
+</html>

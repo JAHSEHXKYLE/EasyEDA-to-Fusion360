@@ -1,0 +1,88 @@
+{
+	"name": "jlceda-fusion360-mcad",
+	"uuid": "97255d48a396421dad6b29feef35bc57",
+	"displayName": "嘉立创EDA-Fusion360机电协同",
+	"description": "通过本地 WebSocket 将嘉立创 EDA PCB 3D 模型（支持元件、丝印、过孔、信号层导线与多板框精确识别选择导出）同步至 Autodesk Fusion 360，提供双端统一深色控制弹窗，支持一键切换「PCB 整体移动（可拖动与加约束，元件相对位置恒定）」与「板子固定·仅元器件沿板面移动」，实时双向同步与双端诊断日志导出。",
+	"version": "1.0.0",
+	"publisher": "JahsehKyle",
+	"engines": {
+		"eda": "^3.2.0"
+	},
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/JAHSEHXKYLE/JLC-EDA-to-Fusion360"
+	},
+	"categories": "PCB",
+	"keywords": [
+		"Fusion360",
+		"PCB",
+		"STEP",
+		"3D",
+		"WebSocket",
+		"ECAD-MCAD",
+		"机电协同"
+	],
+	"images": {
+		"logo": "./images/logo.png"
+	},
+	"homepage": "https://github.com/JAHSEHXKYLE/JLC-EDA-to-Fusion360",
+	"bugs": "https://github.com/JAHSEHXKYLE/JLC-EDA-to-Fusion360/issues",
+	"activationEvents": {},
+	"entry": "./dist/index",
+	"dependentExtensions": {},
+	"headerMenus": {
+		"pcb": [
+			{
+				"id": "fusionMcadMenuPcb",
+				"title": "Fusion360机电协同",
+				"menuItems": [
+					{
+						"id": "fusionMcadOpenPanelPcb",
+						"title": "打开协同控制面板...",
+						"registerFn": "openControlPanel"
+					}
+				]
+			}
+		],
+		"pcbView": [
+			{
+				"id": "fusionMcadMenuPcbView",
+				"title": "Fusion360机电协同",
+				"menuItems": [
+					{
+						"id": "fusionMcadOpenPanelPcbView",
+						"title": "打开协同控制面板...",
+						"registerFn": "openControlPanel"
+					}
+				]
+			}
+		],
+		"home": [
+			{
+				"id": "fusionMcadMenuHome",
+				"title": "Fusion360机电协同",
+				"menuItems": [
+					{
+						"id": "fusionMcadOpenPanelHome",
+						"title": "打开协同控制面板...",
+						"registerFn": "openControlPanel"
+					}
+				]
+			}
+		],
+		"sch": [
+			{
+				"id": "fusionMcadMenuSch",
+				"title": "Fusion360机电协同",
+				"menuItems": [
+					{
+						"id": "fusionMcadOpenPanelSch",
+						"title": "打开协同控制面板...",
+						"registerFn": "openControlPanel"
+					}
+				]
+			}
+		]
+	}
+}

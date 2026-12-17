@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Clean studio off-white rounded badge (high clarity on both dark EDA and light store) -->
+    <linearGradient id="bgFA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#F1F4F9"/>
+    </linearGradient>
+    <linearGradient id="jlcBlueFA" gradientUnits="userSpaceOnUse" x1="120" y1="160" x2="540" y2="540">
+      <stop offset="0%" stop-color="#608CFF"/>
+      <stop offset="55%" stop-color="#4B7BFF"/>
+      <stop offset="100%" stop-color="#2D5FE8"/>
+    </linearGradient>
+    <linearGradient id="fusOrangeFA" gradientUnits="userSpaceOnUse" x1="500" y1="480" x2="880" y2="880">
+      <stop offset="0%" stop-color="#FF8C2E"/>
+      <stop offset="50%" stop-color="#FF6B00"/>
+      <stop offset="100%" stop-color="#E04F00"/>
+    </linearGradient>
+    <linearGradient id="arcB2O" gradientUnits="userSpaceOnUse" x1="480" y1="180" x2="830" y2="480">
+      <stop offset="0%" stop-color="#4B7BFF"/>
+      <stop offset="100%" stop-color="#FF6B00"/>
+    </linearGradient>
+    <linearGradient id="arcO2B" gradientUnits="userSpaceOnUse" x1="540" y1="840" x2="190" y2="540">
+      <stop offset="0%" stop-color="#FF6B00"/>
+      <stop offset="100%" stop-color="#4B7BFF"/>
+    </linearGradient>
+    <filter id="shFA" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#1A2742" flood-opacity="0.16"/>
+    </filter>
+    <filter id="shSoftFA" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1A2742" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <!-- Rounded Square App Container -->
+  <rect x="44" y="44" width="936" height="936" rx="212" fill="url(#bgFA)" stroke="#DDE4EF" stroke-width="10"/>
+
+  <!-- Subtle dual-tone ambient glow -->
+  <circle cx="320" cy="340" r="260" fill="#4B7BFF" opacity="0.07"/>
+  <circle cx="700" cy="680" r="260" fill="#FF6B00" opacity="0.08"/>
+
+  <!-- Bidirectional Sync Orbital Arcs (Top-Right Blue->Orange, Bottom-Left Orange->Blue) -->
+  <g fill="none" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" filter="url(#shSoftFA)">
+    <!-- Upper-right arc: EasyEDA -> Fusion 360 (Vibrant Fusion Orange) -->
+    <path d="M 578 214 A 310 310 0 0 1 820 434" stroke="url(#fusOrangeFA)"/>
+    <polyline points="756,390 824,444 846,360" stroke="#FF6B00"/>
+
+    <!-- Lower-left arc: Fusion 360 -> EasyEDA (Vibrant EasyEDA Blue) -->
+    <path d="M 446 810 A 310 310 0 0 1 204 590" stroke="url(#jlcBlueFA)"/>
+    <polyline points="268,634 200,580 178,664" stroke="#4B7BFF"/>
+  </g>
+
+  <!-- TOP-LEFT: Authentic EasyEDA (嘉立创EDA) Cloud + Via Pad + Trace Emblem -->
+  <g transform="translate(120, 152) scale(0.95)" filter="url(#shFA)">
+    <!-- Outer blue cloud stroke matching official EasyEDA cloud silhouette -->
+    <!-- Left lobe -> top lobe -> right lobe -> flat-right tail with open gap at bottom for via pad -->
+    <path d="M 118 330
+             A 104 104 0 0 1 114 146
+             A 124 124 0 0 1 344 136
+             A 96 96 0 0 1 384 322
+             L 318 322"
+          fill="none"
+          stroke="url(#jlcBlueFA)" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Angled PCB trace extending up-right from via pad into cloud interior -->
+    <line x1="176" y1="316" x2="292" y2="248"
+          stroke="url(#jlcBlueFA)" stroke-width="46" stroke-linecap="butt"/>
+    <!-- Iconic EasyEDA Via Pad Ring at bottom-left of cloud -->
+    <circle cx="176" cy="316" r="74" fill="url(#jlcBlueFA)"/>
+    <circle cx="176" cy="316" r="32" fill="#FFFFFF"/>
+  </g>
+
+  <!-- BOTTOM-RIGHT: Authentic Autodesk Fusion 360 Orange Squircle + Folded Geometric 'F' -->
+  <g transform="translate(500, 488)" filter="url(#shFA)">
+    <!-- Fusion 360 Rounded Orange Tile -->
+    <rect x="0" y="0" width="368" height="368" rx="84" fill="url(#fusOrangeFA)"/>
+    <!-- Subtle inner top glass highlight -->
+    <rect x="5" y="5" width="358" height="358" rx="80" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="6"/>
+
+    <!-- Signature Folded Geometric Fusion 'F' -->
+    <!-- Vertical stem (left pillar with slight warm shadow at mid fold) -->
+    <path d="M 102 82 L 176 82 L 176 286 L 102 286 Z" fill="#FFFFFF"/>
+    <!-- Top horizontal bar with subtle angled ribbon fold -->
+    <path d="M 102 82 L 274 82 L 254 146 L 102 146 Z" fill="#FFFFFF"/>
+    <!-- Fold shadow under top bar junction -->
+    <polygon points="176,146 218,146 176,174" fill="#C94500" opacity="0.28"/>
+    <!-- Middle horizontal bar (classic Fusion stepped F bar) -->
+    <path d="M 176 172 L 252 172 L 236 228 L 176 228 Z" fill="#FFF2E6"/>
+    <!-- Subtle geometric bevel accent at bottom of stem -->
+    <polygon points="102,286 176,286 176,252" fill="#FFD9BD" opacity="0.45"/>
+  </g>
+</svg>
