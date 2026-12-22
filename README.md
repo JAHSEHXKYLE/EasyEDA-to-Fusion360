@@ -34,6 +34,14 @@
 
 ---
 
+## 🧪 首次试用：只导入，不开启双向同步 / First Run: Import Only
+
+1. 从 [v1.0.0 Releases](https://github.com/JAHSEHXKYLE/JLC-EDA-to-Fusion360/releases/tag/v1.0.0) 下载同版本的 `.eext` 和 `JlcEdaFusionMcad_v1.0.0.zip`。按下方安装指南导入 EDA 扩展并授予「外部交互」权限。解压 ZIP 后，在 Fusion 的「脚本和附加模块」里点 **＋ → 从设备添加（Script or add-in from device）**，选择完整的 `JlcEdaFusionMcad` 文件夹，而不是单独的 `.py` 文件。选中附加模块并点击「运行」，首次试用无需开启开机运行。
+2. 在嘉立创 EDA 打开一份测试 PCB 副本。可以用一块带两个安装孔和一个已有 3D 模型的接口的小板。确认双端已连接后，在导出设置里选 **「极速（仅板+元件）」** 和 **「新建 Fusion 文档」**，取消勾选 **「3D 导入完成后自动启用双向交互」**，然后点击 **「导出 3D 到 Fusion」**。
+3. 在新建的 Fusion 文档里检查板框、安装孔和接口相对板边的位置。双向同步开启后，Fusion 中删除元件也可能回写到 EDA；如果要试双向操作，请在两端的测试文档里另行开启。
+
+---
+
 ## 🚀 核心特性 / Key Features
 
 | 模块 / Module | 核心能力 / Capabilities |
